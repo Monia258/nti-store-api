@@ -10,15 +10,59 @@ async function checkCategory(categoryId) {
   if (!category) return "Category not found";
   return null;
 }
+
+// fields that are allowed in ?sort= ("-price" = high → low)
+const SORT_FIELDS = ["price", "name", "stock", "createdAt"];
+// makes user text safe to use inside a RegExp
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 // GET /products
+// GET /products?category=phones&sort=price&limit=5 (BONUS)
 export async function getAll(req, res) {
   try {
-    const products = await Product.find().populate("category", "name type");
+    const { category, sort, limit } = req.query;
+    const filter = {};
+    // 1) filter by category (name like "phones", or a category id)
+    if (category) {
+      if (mongoose.isValidObjectId(category)) {
+        filter.category = category;
+      } else {
+        const found = await Category.findOne({
+          name: new RegExp(`^${escapeRegex(category)}$`, "i"), // case-insensitive
+        });
+        if (!found) return res.status(200).json([]); // no such category → empty list
+        filter.category = found._id;
+      }
+    }
+    let query = Product.find(filter).populate("category", "name type");
+    // 2) sort
+    if (sort) {
+      const field = sort.startsWith("-") ? sort.slice(1) : sort;
+      if (!SORT_FIELDS.includes(field)) {
+        return res
+          .status(400)
+          .json({ message: `You can sort by: ${SORT_FIELDS.join(", ")}` });
+      }
+      query = query.sort(sort);
+    }
+    // 3) limit
+    if (limit !== undefined) {
+      const number = Number(limit);
+      if (!Number.isInteger(number) || number < 1) {
+        return res
+          .status(400)
+          .json({ message: "limit must be a whole number bigger than 0" });
+      }
+      query = query.limit(number);
+    }
+    const products = await query;
     res.status(200).json(products);
   } catch (err) {
     handleError(err, res);
   }
 }
+
 // GET /products/:id
 export async function getOne(req, res) {
   try {

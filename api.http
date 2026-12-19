@@ -5,7 +5,7 @@
 ###############################################################
 
 @baseUrl = http://localhost:3000
-@missingId = 6b26a231128aed9f17300000
+@missingId = 6b26baa5cb0df32310197e00
 
 ###############################################################
 # CATEGORIES
@@ -17,9 +17,9 @@ POST {{baseUrl}}/categories
 Content-Type: application/json
 
 {
-  "name": "Headphones",
+  "name": "Laptops",
   "type": "electronics",
-  "description": "Wired & wireless"
+  "description": "Business & Gaming"
 }
 
 ### save the new category id
@@ -189,3 +189,65 @@ DELETE {{baseUrl}}/products/123
 
 ### 26) Unknown route  → 404
 GET {{baseUrl}}/nope
+
+###############################################################
+# BONUS — query string: filter · sort · limit
+###############################################################
+
+### 27) Create "Phones" category  → 201
+# @name createPhones
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "More Phones",
+  "type": "electronics"
+}
+
+### save it
+@phonesId = {{createPhones.response.body.$._id}}
+
+### 28) Add some phones  → 201 (send each one)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{ "name": "iPhone 15", "price": 52000, "stock": 3, "category": "{{phonesId}}" }
+
+### 29)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{ "name": "Redmi Note 13", "price": 9500, "stock": 12, "category": "{{phonesId}}" }
+
+### 30)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{ "name": "Galaxy A55", "price": 17000, "stock": 8, "category": "{{phonesId}}" }
+
+### 31) Filter by category name (case-insensitive)  → 200
+GET {{baseUrl}}/products?category=more phones
+
+### 32) Sort by price (low → high)  → 200
+GET {{baseUrl}}/products?sort=price
+
+### 33) Sort by price (high → low)  → 200
+GET {{baseUrl}}/products?sort=-price
+
+### 34) Limit  → 200
+GET {{baseUrl}}/products?limit=2
+
+### 35) All together  → 200
+GET {{baseUrl}}/products?category=more phones&sort=price&limit=5
+
+### 36) No query → everything, as before  → 200
+GET {{baseUrl}}/products
+
+### 37) Category that does not exist → empty list  → 200
+GET {{baseUrl}}/products?category=toys
+
+### 38) Bad sort field  → 400
+GET {{baseUrl}}/products?sort=color
+
+### 39) Bad limit  → 400
+GET {{baseUrl}}/products?limit=abc
