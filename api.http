@@ -1,0 +1,191 @@
+###############################################################
+# NTI Lab 7 — Store API tests (VS Code "REST Client" extension)
+# 1) npm run dev   2) click "Send Request" above each request
+# Run them IN ORDER from top to bottom (ids are saved automatically)
+###############################################################
+
+@baseUrl = http://localhost:3000
+@missingId = 6b26a231128aed9f17300000
+
+###############################################################
+# CATEGORIES
+###############################################################
+
+### 1) Create category  → 201
+# @name createCategory
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Headphones",
+  "type": "electronics",
+  "description": "Wired & wireless"
+}
+
+### save the new category id
+@categoryId = {{createCategory.response.body.$._id}}
+
+### 2) Create category — bad enum  → 400
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Toys",
+  "type": "games"
+}
+
+### 3) Create category — same name again  → 400
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Headphones",
+  "type": "electronics"
+}
+
+### 4) Create category — empty body  → 400
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{}
+
+### 5) Get all categories  → 200
+GET {{baseUrl}}/categories
+
+### 6) Get one category  → 200
+GET {{baseUrl}}/categories/{{categoryId}}
+
+### 7) Get one category — invalid id  → 400
+GET {{baseUrl}}/categories/123
+
+###############################################################
+# PRODUCTS
+###############################################################
+
+### 8) Create product  → 201
+# @name createProduct
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "Sony WH-1000XM5",
+  "price": 15000,
+  "stock": 4,
+  "category": "{{categoryId}}"
+}
+
+### save the new product id
+@productId = {{createProduct.response.body.$._id}}
+
+### 9) Create a second product  → 201
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "JBL Tune 510BT",
+  "price": 2200,
+  "category": "{{categoryId}}"
+}
+
+### 10) Create product — missing fields  → 400
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "stock": 3
+}
+
+### 11) Create product — negative price + bad status  → 400
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "Test",
+  "price": -5,
+  "status": "sold",
+  "category": "{{categoryId}}"
+}
+
+### 12) Create product — invalid category id  → 400
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "Test",
+  "price": 10,
+  "category": "123"
+}
+
+### 13) Create product — category not found  → 404
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "Test",
+  "price": 10,
+  "category": "{{missingId}}"
+}
+
+### 14) Create product — broken JSON  → 400
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{name: Test
+
+### 15) Get all products (with category name)  → 200
+GET {{baseUrl}}/products
+
+### 16) Get one product  → 200
+GET {{baseUrl}}/products/{{productId}}
+
+### 17) Get one product — invalid id  → 400
+GET {{baseUrl}}/products/123
+
+### 18) Get one product — not found  → 404
+GET {{baseUrl}}/products/{{missingId}}
+
+### 19) Update product  → 200
+PUT {{baseUrl}}/products/{{productId}}
+Content-Type: application/json
+
+{
+  "price": 13500,
+  "status": "out-of-stock",
+  "stock": 0
+}
+
+### 20) Update product — bad enum  → 400
+PUT {{baseUrl}}/products/{{productId}}
+Content-Type: application/json
+
+{
+  "status": "sold"
+}
+
+### 21) Update product — invalid id  → 400
+PUT {{baseUrl}}/products/123
+Content-Type: application/json
+
+{
+  "price": 1
+}
+
+### 22) Update product — not found  → 404
+PUT {{baseUrl}}/products/{{missingId}}
+Content-Type: application/json
+
+{
+  "price": 1
+}
+
+### 23) Delete product  → 200
+DELETE {{baseUrl}}/products/{{productId}}
+
+### 24) Delete the same product again  → 404
+DELETE {{baseUrl}}/products/{{productId}}
+
+### 25) Delete — invalid id  → 400
+DELETE {{baseUrl}}/products/123
+
+### 26) Unknown route  → 404
+GET {{baseUrl}}/nope
